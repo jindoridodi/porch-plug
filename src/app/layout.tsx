@@ -4,7 +4,7 @@ import { Providers } from "./providers";
 import "../styles.css";
 
 export const metadata: Metadata = {
-  title: "Charge Buddy — Peer-to-Peer EV Charging",
+  title: "Porch Plug — Peer-to-Peer EV Charging",
   description: "Find affordable home EV chargers nearby or earn money sharing yours.",
 };
 
