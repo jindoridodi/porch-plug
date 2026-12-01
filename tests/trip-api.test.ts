@@ -56,6 +56,19 @@ test("valid trip requests retain provider failures as 503, including malformed p
   assert.equal(provider.mock.callCount(), 3);
 });
 
+test("routing rate limits return an actionable error without exposing provider details", async (t) => {
+  const previous = process.env.VALHALLA_URL;
+  process.env.VALHALLA_URL = "https://routing-test.invalid";
+  t.after(() => { if (previous == null) delete process.env.VALHALLA_URL; else process.env.VALHALLA_URL = previous; });
+  t.mock.method(globalThis, "fetch", async () => Response.json({ message: "private provider detail" }, { status: 429 }));
+  const response = await POST(new NextRequest("https://app-test.invalid/api/trips", { method: "POST", headers: { "x-forwarded-for": "192.0.2.222" }, body: JSON.stringify({ origin: { lat: 37, lng: -122 }, destination: { lat: 38, lng: -122 }, vehicle: { catalogVehicleId: "tesla-model-3-2023-long-range" }, startSocPercent: 70, objective: "fastest" }) }));
+  const body = await response.json();
+  assert.equal(response.status, 503);
+  assert.equal(body.code, "ROUTING_429");
+  assert.match(body.error, /limit/i);
+  assert.doesNotMatch(JSON.stringify(body), /private provider detail/);
+});
+
 test("invalid routing measurements and shapes return 503 before catalog access", async (t) => {
   const previous = process.env.VALHALLA_URL;
   process.env.VALHALLA_URL = "https://routing-test.invalid";

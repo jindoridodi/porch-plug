@@ -64,4 +64,5 @@ export interface PlannedTrip {
   warnings: string[];
   assumptions: string[];
   dataFreshness: string | null;
+  peerAlternative?: { stops: TripStop[]; estimatedCost: number | null; chargeMinutes: number; } | null;
 }

@@ -8,6 +8,7 @@ import type { CatalogCharger } from "@/lib/catalog/types";
 const SEARCH_INTERVAL_MILES = 35;
 const MAX_SEARCHES = 120;
 const MAX_PER_SEARCH = 100;
+const MAX_PEER_PER_SEARCH = 25;
 const PARALLEL_SEARCHES = 6;
 
 function distance(a: Coordinates, b: Coordinates) {
@@ -60,22 +61,30 @@ export async function searchLongCorridor(request: NextRequest, route: Coordinate
   let truncated = false;
   for (let offset = 0; offset < points.length; offset += PARALLEL_SEARCHES) {
     const pages = await Promise.all(points.slice(offset, offset + PARALLEL_SEARCHES).map(async (point) => {
-      const { data, error } = await supabase.rpc("search_catalog", { origin_lat: point.lat, origin_lng: point.lng, radius_miles: detour + SEARCH_INTERVAL_MILES / 2 + 1, connectors: aliases, levels: [], max_price: 1000000, min_power: 0.01, operational: false }).order("id").range(0, MAX_PER_SEARCH);
+      const filters = { origin_lat: point.lat, origin_lng: point.lng, radius_miles: detour + SEARCH_INTERVAL_MILES / 2 + 1, connectors: aliases, levels: [], max_price: 1000000, min_power: 0.01, operational: false };
+      const { data, error } = await supabase.rpc("search_catalog", filters).order("id").range(0, MAX_PER_SEARCH);
       if (error) throw error;
-      return data ?? [];
+      const rows = data ?? [];
+      // When a dense area fills the page, fetch a separate bounded peer page so
+      // randomly ordered public stations cannot crowd out host listings.
+      if (rows.length <= MAX_PER_SEARCH) return { rows, peers: [] };
+      const peerResult = await supabase.rpc("search_catalog", filters).eq("source", "peer").order("id").range(0, MAX_PEER_PER_SEARCH);
+      // The peer-only supplement must not make public routing unavailable;
+      // the already-full first page marks this area as incomplete either way.
+      if (peerResult.error) return { rows, peers: [] };
+      return { rows, peers: peerResult.data ?? [] };
     }));
     for (const page of pages) {
-      if (page.length > MAX_PER_SEARCH) truncated = true;
-      for (const station of page.slice(0, MAX_PER_SEARCH)) stations.set(station.id, station);
+      if (page.rows.length > MAX_PER_SEARCH || page.peers.length > MAX_PEER_PER_SEARCH) truncated = true;
+      for (const station of [...page.rows.slice(0, MAX_PER_SEARCH), ...page.peers.slice(0, MAX_PEER_PER_SEARCH)]) stations.set(station.id, station);
     }
   }
   const candidates: CorridorCandidate[] = [];
   for (const station of stations.values()) {
-    // Peer coordinates are intentionally approximate and cannot safely be used
-    // as road-accessible charging stops.
-    if (station.source !== "nrel") continue;
+    if (station.source !== "nrel" && station.source !== "peer") continue;
     const location = { lat: station.latitude, lng: station.longitude };
-    const charger = { id: station.id, name: station.name, location, connectorTypes: station.connector_types, powerKw: station.power_kw == null ? null : Number(station.power_kw), pricePerKwh: station.community_price_per_kwh == null ? null : Number(station.community_price_per_kwh), source: station.source, sourceUpdatedAt: station.source_updated_at, availability: station.availability_status, publicAccess: station.public_access };
+    const price = station.source === "peer" ? station.host_price_per_kwh : station.community_price_per_kwh;
+    const charger = { id: station.id, name: station.name, location, connectorTypes: station.connector_types, powerKw: station.power_kw == null ? null : Number(station.power_kw), pricePerKwh: price == null ? null : Number(price), source: station.source, sourceUpdatedAt: station.source_updated_at, availability: station.availability_status, publicAccess: station.public_access };
     if (!isCompatible(vehicle, charger)) continue;
     const projection = project(location, route, roadMiles);
     if (projection.detourMiles <= detour) candidates.push({ ...charger, ...projection });

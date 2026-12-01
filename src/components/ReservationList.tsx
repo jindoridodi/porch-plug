@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useApp } from "@/lib/store";
 import { reservationsRequest, type SavedReservation } from "@/lib/client/reservations";
+import { ReservationAddress } from "@/components/ReservationAddress";
 
 export function ReservationList({ mode }: { mode: "driver" | "host" }) {
   const { user } = useApp();
@@ -45,7 +46,7 @@ export function ReservationList({ mode }: { mode: "driver" | "host" }) {
     {!user && <p><Link className="text-primary" href="/auth">Sign in</Link> to view your reservations.</p>}
     {!loading && user && !error && !visible.length && <p className="text-muted-foreground">No reservations yet.</p>}
     {visible.map((item) => <article key={item.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4">
-      <div><Link className="font-semibold text-primary" href={`/chargers/${encodeURIComponent(item.listing_id)}`}>{item.charger_name}</Link><p className="text-sm">{item.area} · {item.connector}</p><p className="text-sm">{new Date(item.starts_at).toLocaleString()} – {new Date(item.ends_at).toLocaleString()}</p><p className="text-sm">{Number(item.requested_kwh)} kWh · ${Number(item.estimated_total).toFixed(2)} estimated</p><p className="text-sm font-semibold">{item.status === "cancelled" ? "Cancelled" : Date.parse(item.ends_at) <= Date.now() ? "Time slot ended" : "Confirmed"}</p><p className="text-xs text-muted-foreground">Reference: {item.id}</p></div>
+      <div><Link className="font-semibold text-primary" href={`/chargers/${encodeURIComponent(item.listing_id)}`}>{item.charger_name}</Link><p className="text-sm">{item.area} · {item.connector}</p><p className="text-sm">{new Date(item.starts_at).toLocaleString()} – {new Date(item.ends_at).toLocaleString()}</p><p className="text-sm">{Number(item.requested_kwh)} kWh · ${Number(item.estimated_total).toFixed(2)} estimated</p><p className="text-sm font-semibold">{item.status === "cancelled" ? "Cancelled" : Date.parse(item.ends_at) <= Date.now() ? "Time slot ended" : "Confirmed"}</p>{mode === "driver" && item.status === "confirmed" && <ReservationAddress reservationId={item.id} />}<p className="text-xs text-muted-foreground">Reference: {item.id}</p></div>
       {item.status === "confirmed" && Date.parse(item.starts_at) > Date.now() && <Button variant="outline" disabled={busy === item.id} onClick={() => void cancel(item.id)}>{busy === item.id ? "Cancelling…" : "Cancel reservation"}</Button>}
     </article>)}
   </section>;

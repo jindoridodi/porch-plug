@@ -65,7 +65,7 @@ function ListingEditor() {
   return <div><PageHeader title={listing.id ? "Edit listing" : "List Your Charger"} subtitle="Share your charger with other drivers." /><Section className="max-w-3xl">
     {loading || !accountReady ? <p>Loading listing…</p> : <form onSubmit={submit} className="space-y-4 rounded-2xl border bg-card p-6">
       <Field label="Listing name"><Input required maxLength={100} value={listing.name} onChange={(e) => update({ name: e.target.value })} /></Field>
-      <Field label="Street address" hint="Your exact address is private and is never shown in the public catalog."><Input required maxLength={200} value={listing.address} onChange={(e) => update({ address: e.target.value })} /></Field>
+      <Field label="Street address" hint="Your address is hidden from the public catalog and shared with drivers after their reservation is confirmed."><Input required maxLength={200} value={listing.address} onChange={(e) => update({ address: e.target.value })} /></Field>
       <Field label="City and state" hint="Enter a city and two-letter state, for example Boston, MA. This area is public."><Input required maxLength={100} value={listing.area} onChange={(e) => update({ area: e.target.value })} /></Field>
       <fieldset className="space-y-3 rounded-xl border p-4"><legend className="px-1 text-sm font-semibold">Approximate map location</legend>
         <p className="text-sm text-muted-foreground">Use your location while at the charger, or enter its approximate coordinates. This also works when address search is not configured. The public map rounds coordinates to protect your address.</p>

@@ -509,6 +509,15 @@ test("peer detail identifies host pricing and approximate location without claim
   assert.equal(await page.getByText(/NREL source updated|No operator price provided by NREL/).count(), 0);
 });
 
+test("route planner labels peer alternatives as preliminary and links to booking", async (t) => {
+  const peerId = "00000000-0000-0000-0000-000000000201";
+  const page = await tripPage(t, { plan: (route) => route.fulfill({ json: { ...trip, peerAlternative: { estimatedCost: 3, chargeMinutes: 80, stops: [{ chargerId: peerId, chargerName: "Host charger", source: "peer", energyAddedKwh: 10, chargeMinutes: 80, pricePerKwh: 0.3 }] } } }) });
+  await page.getByRole("button", { name: "Plan route", exact: true }).click();
+  await page.getByRole("heading", { name: "Potential peer charging alternative" }).waitFor();
+  await page.getByText(/not been road-validated/).waitFor();
+  assert.equal(await page.getByRole("link", { name: /View listing and reserve/ }).getAttribute("href"), `/chargers/${peerId}`);
+});
+
 test("a published listing is discoverable and reservable in a separate signed-in browser", async (t) => {
   const hostId = "00000000-0000-0000-0000-000000000101", driverId = "00000000-0000-0000-0000-000000000102";
   const listingId = "00000000-0000-0000-0000-000000000201", reservationId = "00000000-0000-0000-0000-000000000301";
@@ -537,6 +546,18 @@ test("a published listing is discoverable and reservable in a separate signed-in
       const publicListing = listing && { ...charger, id: listingId, name: listing.name, source: "peer", address: "Approximate location", city: "Boston", state: "MA", latitude: 42.4, longitude: -71.1, connector_types: ["CCS"], power_kw: 7.2, price_summary: { status: "host", price_per_kwh: 0.4, observed_at: null } };
       if (url.pathname === "/api/chargers") return route.fulfill({ json: { chargers: publicListing ? [publicListing] : [], total: publicListing ? 1 : 0 } });
       if (url.pathname === `/api/chargers/${listingId}`) return route.fulfill({ json: { charger: publicListing, reports: [] } });
+      if (url.pathname === "/api/vehicles/catalog") return route.fulfill({ json: { vehicles: [{ id: "first", name: "First EV", connector: "CCS", precision: "curated" }] } });
+      if (url.pathname === "/api/locations") return route.fulfill({ json: { places: [{ id: "place", label: url.searchParams.get("q"), location: { lat: 37, lng: -122 } }] } });
+      if (url.pathname === "/api/trips") {
+        const body = route.request().postDataJSON();
+        assert.equal(body.reservationId, reservationId);
+        assert.match(route.request().headers().authorization ?? "", /^Bearer /);
+        return route.fulfill({ json: { ...trip, stops: [{ chargerId: listingId, chargerName: listing.name, location: { lat: 37.5, lng: -122 }, source: "peer", arrivalSocPercent: 30, departureSocPercent: 60, energyAddedKwh: 5, chargeMinutes: 120, pricePerKwh: 0.4, estimatedChargeCost: 2 }], legs: [{ departureSocPercent: 70, arrivalSocPercent: 30, distanceMiles: 40, driveMinutes: 45 }, { departureSocPercent: 60, arrivalSocPercent: 20, distanceMiles: 40, driveMinutes: 45 }], warnings: ["Reservation timing is not checked."], chargeMinutes: 120 } });
+      }
+      if (url.pathname === "/api/reservations/location") {
+        assert.equal(url.searchParams.get("reservationId"), reservationId);
+        return userId === driverId && booking?.status === "confirmed" ? route.fulfill({ json: { location: { address: listing.address, area: listing.area } } }) : route.fulfill({ status: 404, json: { error: "Address unavailable" } });
+      }
       if (url.pathname === "/api/reservations") {
         if (method === "GET") return route.fulfill({ json: { reservations: booking ? [booking] : [] } });
         if (method === "PATCH") booking = { ...booking, status: "cancelled" };
@@ -581,16 +602,27 @@ test("a published listing is discoverable and reservable in a separate signed-in
   await driver.goto(`${origin}/chargers`);
   await driver.getByRole("button", { name: /driver/i }).waitFor();
   await driver.getByRole("heading", { name: "Persisted peer charger", exact: true }).click();
+  assert.equal(await driver.getByText("123 Private Street", { exact: false }).count(), 0);
   await driver.getByLabel("Reservation start", { exact: true }).fill(new Date(Date.now() + 2 * 86400_000).toISOString().slice(0, 16));
   await driver.getByLabel("Requested charging energy (kWh)", { exact: true }).fill("5");
   await driver.getByRole("button", { name: "Reserve time slot", exact: true }).click();
   await driver.getByText("Reservation confirmed", { exact: true }).waitFor();
+  await driver.getByText("Charger address: 123 Private Street, Boston, MA", { exact: true }).waitFor();
   await driver.getByRole("link", { name: "View my reservations", exact: false }).click();
+  await driver.getByText(`Reference: ${reservationId}`, { exact: true }).waitFor();
+  await driver.getByText("Charger address: 123 Private Street, Boston, MA", { exact: true }).waitFor();
+  await driver.goto(`${origin}/route-planner`);
+  await driver.getByLabel("Confirmed peer reservation").selectOption(reservationId);
+  await driver.getByRole("button", { name: "Plan route", exact: true }).click();
+  await driver.getByText(/Confirmed peer reservation · arrive/).waitFor();
+  await driver.getByText("Reservation timing is not checked.").waitFor();
+  await driver.goto(`${origin}/dashboard`);
   await driver.getByText(`Reference: ${reservationId}`, { exact: true }).waitFor();
   await host.reload();
   await host.getByText(`Reference: ${reservationId}`, { exact: true }).waitFor();
   await driver.getByRole("button", { name: "Cancel reservation", exact: true }).click();
   await driver.getByText("Cancelled", { exact: true }).waitFor();
+  assert.equal(await driver.getByText("123 Private Street", { exact: false }).count(), 0);
   await host.getByRole("button", { name: "Refresh reservations", exact: true }).click();
   await host.getByText("Cancelled", { exact: true }).waitFor();
 });

@@ -10,6 +10,7 @@ import { POST as createListing, GET as ownListings, PATCH as editListing } from 
 import { GET as catalog } from "../src/app/api/chargers/route.ts";
 import { GET as detail } from "../src/app/api/chargers/[id]/route.ts";
 import { POST as reserve, GET as reservations, PATCH as cancel } from "../src/app/api/reservations/route.ts";
+import { GET as reservationAddress } from "../src/app/api/reservations/location/route.ts";
 import { GET as account, PATCH as saveAccount } from "../src/app/api/account/route.ts";
 
 nextEnv.loadEnvConfig(process.cwd());
@@ -67,11 +68,16 @@ try {
   const winner = index === 0 ? driver : stranger, outsider = index === 0 ? stranger : driver;
   assert.equal(Number(booked.reservation.estimated_total), 2);
   const bookingId = booked.reservation.id;
+  const addressPath = `/api/reservations/location?reservationId=${bookingId}`;
+  assert.deepEqual((await body(await reservationAddress(req(addressPath, "GET", winner.token)), 200)).location, { address: listing.address, area: listing.area });
+  await body(await reservationAddress(req(addressPath, "GET", outsider.token)), 404);
+  await body(await reservationAddress(req(addressPath, "GET")), 401);
   assert.ok((await body(await reservations(req("/api/reservations", "GET", winner.token)), 200)).reservations.some((item) => item.id === bookingId));
   assert.ok((await body(await reservations(req("/api/reservations", "GET", host.token)), 200)).reservations.some((item) => item.id === bookingId));
   assert.equal((await body(await reservations(req("/api/reservations", "GET", outsider.token)), 200)).reservations.length, 0);
   await body(await cancel(req("/api/reservations", "PATCH", outsider.token, { id: bookingId })), 404);
   await body(await cancel(req("/api/reservations", "PATCH", winner.token, { id: bookingId })), 200);
+  await body(await reservationAddress(req(addressPath, "GET", winner.token)), 404);
   await body(await reserve(req("/api/reservations", "POST", outsider.token, slot)), 201);
   await body(await editListing(req("/api/listings", "PATCH", host.token, { ...listing, id, published: false })), 200);
   await body(await detail(req(`/api/chargers/${id}`, "GET"), { params: Promise.resolve({ id }) }), 404);

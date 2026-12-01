@@ -8,6 +8,7 @@ import { Field } from "@/components/PageHeader";
 import { useApp } from "@/lib/store";
 import { reservationsRequest, type SavedReservation } from "@/lib/client/reservations";
 import type { CatalogCharger } from "@/lib/catalog/types";
+import { ReservationAddress } from "@/components/ReservationAddress";
 
 function nextHour() {
   const date = new Date(Date.now() + 60 * 60_000);
@@ -41,7 +42,7 @@ export function PeerReservationForm({ charger }: { charger: CatalogCharger }) {
     <h2 id="reservation-title" className="text-lg font-semibold">Reserve charger</h2>
     <p className="mt-1 text-sm text-muted-foreground">Reserve a time slot. Payment is not collected and charger access is not automated.</p>
     {!user && <p className="mt-3"><Link className="font-semibold text-primary" href="/auth">Sign in to reserve</Link></p>}
-    {saved ? <div role="status" className="mt-4 space-y-2"><p className="font-semibold">Reservation confirmed</p><p>{new Date(saved.starts_at).toLocaleString()} · {Number(saved.requested_kwh)} kWh · ${Number(saved.estimated_total).toFixed(2)} estimated charging cost</p><p className="text-xs">Reference: {saved.id}</p><Link className="font-semibold text-primary" href="/dashboard">View my reservations →</Link></div> :
+    {saved ? <div role="status" className="mt-4 space-y-2"><p className="font-semibold">Reservation confirmed</p><p>{new Date(saved.starts_at).toLocaleString()} · {Number(saved.requested_kwh)} kWh · ${Number(saved.estimated_total).toFixed(2)} estimated charging cost</p><ReservationAddress reservationId={saved.id} /><p className="text-xs">Reference: {saved.id}</p><Link className="font-semibold text-primary" href="/dashboard">View my reservations →</Link></div> :
       <form onSubmit={submit} className="mt-4 space-y-3">
         <Field label="Reservation start" hint="Times use your device's local time zone."><Input aria-label="Reservation start" required type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} /></Field>
         <Field label="Duration (hours)"><Input required type="number" min="0.25" max="24" step="0.25" value={hours} onChange={(event) => setHours(event.target.value)} /></Field>
