@@ -1,6 +1,6 @@
 # Nationwide first release
 
-ChargeBuddy's first release targets the entire United States rather than a bounded regional pilot. Public charger coverage, search, and trip planning must therefore work nationwide, while clearly exposing missing, stale, or unavailable data instead of implying uniform live coverage.
+PorchPlug's first release targets the entire United States rather than a bounded regional pilot. Public charger coverage, search, and trip planning must therefore work nationwide, while clearly exposing missing, stale, or unavailable data instead of implying uniform live coverage.
 
 **Status:** accepted
 
