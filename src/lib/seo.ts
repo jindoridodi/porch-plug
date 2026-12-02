@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export function seo(title: string, description: string): Metadata {
-  const fullTitle = `${title} | Porch Plug`;
+  const fullTitle = `${title} | PorchPlug`;
   return {
     title: fullTitle,
     description,

@@ -16,7 +16,7 @@ const POINTS = [
 export default function Page() {
   return (
     <div>
-      <PageHeader title="About Porch Plug" subtitle="Peer-to-peer EV charging, starting in San Jose." />
+      <PageHeader title="About PorchPlug" subtitle="Peer-to-peer EV charging, starting in San Jose." />
       <Section className="space-y-10">
         <div className="grid gap-4 sm:grid-cols-2">
           {POINTS.map(({ icon: Icon, t, d }) => (
