@@ -7,5 +7,6 @@ dist/
 .DS_Store
 *.local
 .next/
+next-env.d.ts
 out/
 *.tsbuildinfo
