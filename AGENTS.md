@@ -18,7 +18,7 @@ Source files, `package.json`, migrations, and tests are the source of truth for 
 
 ### Issue tracker
 
-Issues and specs live in GitHub Issues for `jindoridodi/charge-buddy`. See `docs/agents/issue-tracker.md`.
+Issues and specs live in GitHub Issues for `jindoridodi/porch-plug`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

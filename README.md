@@ -1,6 +1,6 @@
-# ChargeBuddy
+# PorchPlug
 
-ChargeBuddy is a Next.js EV-charging marketplace and trip-planning application. It uses Supabase and NREL for charger data, with optional self-hosted Valhalla and Nominatim services for EV route planning.
+PorchPlug is a Next.js EV-charging marketplace and trip-planning application. It uses Supabase and NREL for charger data, with optional self-hosted Valhalla and Nominatim services for EV route planning.
 
 ## Run locally
 

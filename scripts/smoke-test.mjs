@@ -36,7 +36,7 @@ try {
   }
 
   const home = await check("/", "Your Next Charge Is");
-  await check("/about", "About Charge Buddy");
+  await check("/about", "About PorchPlug");
   await check("/auth", "Supabase email/password");
   await check("/chargers", "Find Chargers");
   await check("/chargers?q=Willow", "Find Chargers");

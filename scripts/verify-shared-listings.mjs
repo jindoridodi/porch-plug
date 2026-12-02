@@ -17,10 +17,10 @@ nextEnv.loadEnvConfig(process.cwd());
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL, anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, service = process.env.SUPABASE_SERVICE_ROLE_KEY;
 assert.ok(url && anon && service, "Configure Supabase before running the live verification.");
 const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-const prefix = `cb-verify-${randomUUID().slice(0, 8)}`;
+const prefix = `pp-verify-${randomUUID().slice(0, 8)}`;
 const users = [], listingIds = [];
 function req(path, method, token, body) {
-  return new Request(`https://charge-buddy.test${path}`, { method, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
+  return new Request(`https://porch-plug.test${path}`, { method, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), "Content-Type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
 }
 async function body(response, expected) {
   const data = await response.json();
@@ -28,7 +28,7 @@ async function body(response, expected) {
   return data;
 }
 async function identity(label) {
-  const email = `${prefix}-${label}@charge-buddy-test.invalid`, password = randomUUID() + "aB1!";
+  const email = `${prefix}-${label}@porch-plug-test.invalid`, password = randomUUID() + "aB1!";
   const created = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   assert.equal(created.error, null, created.error?.message);
   users.push(created.data.user.id);
@@ -44,7 +44,7 @@ try {
   const id = created.listing.id; listingIds.push(id);
   assert.equal((await admin.from("peer_listings").select("id").eq("id", id).single()).data.id, id);
   assert.equal((await body(await ownListings(req("/api/listings", "GET", driver.token)), 200)).listings.length, 0);
-  const discovered = await body(await catalog(new NextRequest(`https://charge-buddy.test/api/chargers?q=${encodeURIComponent(prefix)}`)), 200);
+  const discovered = await body(await catalog(new NextRequest(`https://porch-plug.test/api/chargers?q=${encodeURIComponent(prefix)}`)), 200);
   assert.ok(discovered.chargers.some((item) => item.id === id));
   assert.equal(JSON.stringify(discovered).includes(listing.address), false);
   const publicDetail = await body(await detail(req(`/api/chargers/${id}`, "GET"), { params: Promise.resolve({ id }) }), 200);

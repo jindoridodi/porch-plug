@@ -11,9 +11,9 @@ PorchPlug includes a Docker Compose stack for Valhalla and Nominatim. Both APIs 
 On the routing VM, install Docker plus the Compose plugin, then:
 
 ```bash
-cd /srv/chargebuddy
-cp /path/to/charge-buddy/infra/docker-compose.yml .
-cp /path/to/charge-buddy/infra/.env.example .env
+cd /srv/porch-plug
+cp /path/to/porch-plug/infra/docker-compose.yml .
+cp /path/to/porch-plug/infra/.env.example .env
 # Edit .env: set a long NOMINATIM_PASSWORD and choose an OSM extract.
 docker compose --env-file .env up -d
 docker compose logs -f valhalla nominatim

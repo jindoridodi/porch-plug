@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues and specs for this repo live as GitHub Issues in `jindoridodi/charge-buddy`. Use the `gh` CLI for issue operations.
+Issues and specs for this repo live as GitHub Issues in `jindoridodi/porch-plug`. Use the `gh` CLI for issue operations.
 
 ## Conventions
 

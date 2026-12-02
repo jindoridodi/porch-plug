@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
 function runImporter(scenario = "single") {
-  const directory = mkdtempSync(join(tmpdir(), "charge-buddy-import-"));
+  const directory = mkdtempSync(join(tmpdir(), "porch-plug-import-"));
   try {
     writeFileSync(join(directory, ".env.local"), "NREL_API_KEY=test-nrel-key\nNEXT_PUBLIC_SUPABASE_URL=https://import-test.invalid\nSUPABASE_SERVICE_ROLE_KEY=test-service-key\n");
     const env = { ...process.env, IMPORT_SCENARIO: scenario };
@@ -15,7 +15,7 @@ function runImporter(scenario = "single") {
     const result = spawnSync(process.execPath, ["--import", new URL("./fixtures/nrel-import.mjs", import.meta.url).href, fileURLToPath(new URL("../scripts/import-nrel.mjs", import.meta.url))], { cwd: directory, env, encoding: "utf8", timeout: 10_000 });
     return result;
   } finally {
-    assert.ok(directory.startsWith(join(tmpdir(), "charge-buddy-import-")));
+    assert.ok(directory.startsWith(join(tmpdir(), "porch-plug-import-")));
     rmSync(directory, { recursive: true });
   }
 }
